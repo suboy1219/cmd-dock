@@ -5,6 +5,14 @@ tabs, nested split panes, search, command history and directory bookmarks.
 
 [简体中文](README.md) | **English**
 
+## Download
+
+Download the Windows x64 builds from [GitHub Releases](https://github.com/suboy1219/cmd-dock/releases/latest):
+
+- `CmdDock-v1.0.0-win-x64.exe`: bundles the runtime; download and run directly.
+- `CmdDock-v1.0.0-win-x64-framework-dependent.exe`: smaller build; requires the .NET 10 Desktop Runtime.
+- `SHA256SUMS.txt`: SHA-256 checksums for the release files; verify with `Get-FileHash`.
+
 <p align="center">
   <img src="docs/images/hero-dark.png" width="440" alt="CmdDock dark theme" />
   <img src="docs/images/hero-light.png" width="440" alt="CmdDock light theme" />

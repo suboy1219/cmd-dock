@@ -4,6 +4,14 @@ Windows 上的增强版命令提示符：原生 ConPTY、多标签、任意分�
 
 **简体中文** | [English](README.en.md)
 
+## 下载
+
+前往 [GitHub Releases](https://github.com/suboy1219/cmd-dock/releases/latest) 下载 Windows x64 版本：
+
+- `CmdDock-v1.0.0-win-x64.exe`：自带运行时，下载后直接运行。
+- `CmdDock-v1.0.0-win-x64-framework-dependent.exe`：精简版，需要安装 .NET 10 Desktop Runtime。
+- `SHA256SUMS.txt`：发布文件的 SHA-256 校验值，可用 `Get-FileHash` 核对。
+
 <p align="center">
   <img src="docs/images/hero-dark.png" width="440" alt="CmdDock 暗色主题" />
   <img src="docs/images/hero-light.png" width="440" alt="CmdDock 亮色主题" />
