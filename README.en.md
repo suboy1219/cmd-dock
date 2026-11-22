@@ -9,8 +9,8 @@ tabs, nested split panes, search, command history and directory bookmarks.
 
 Download the Windows x64 builds from [GitHub Releases](https://github.com/suboy1219/cmd-dock/releases/latest):
 
-- `CmdDock-v1.0.0-win-x64.exe`: bundles the runtime; download and run directly.
-- `CmdDock-v1.0.0-win-x64-framework-dependent.exe`: smaller build; requires the .NET 10 Desktop Runtime.
+- `CmdDock-v1.1.0-win-x64.exe`: bundles the runtime; download and run directly.
+- `CmdDock-v1.1.0-win-x64-framework-dependent.exe`: smaller build; requires the .NET 10 Desktop Runtime.
 - `SHA256SUMS.txt`: SHA-256 checksums for the release files; verify with `Get-FileHash`.
 
 <p align="center">
@@ -49,9 +49,11 @@ PowerShell and PowerShell 7 in the same window without interference.
 - **Transcripts**: `Ctrl+Shift+S` saves the current output; enable auto-save to write a transcript on tab close
 - **Themes**: dark and light themes with a one-click title-bar toggle, plus a high-contrast mode;
   font, size, window opacity and scrollback are configurable
-- **Tray**: minimizing hides the taskbar button and moves CmdDock to the notification area;
-  single-click or double-click to restore, right-click to show or exit
+- **Tray**: the app icon stays in the notification area while CmdDock is running; minimizing hides
+  the taskbar button. Single-click or double-click to restore; right-click to show, minimize to tray or exit
 - **Small conveniences**: optional copy-on-select, `Ctrl+wheel` zoom and `F11` full screen
+- **Start with Windows**: enable the current-user startup option in Settings to open CmdDock at sign-in;
+  uncheck it to disable. Administrator privileges are not required
 
 ## Screenshots
 
@@ -148,7 +150,7 @@ dotnet run --project tests\SelfTest\SelfTest.csproj
 ```
 
 The self-test covers the terminal buffer, ANSI parsing, wide characters, scroll regions,
-the alternate screen, search, and real ConPTY one-shot and interactive sessions: 45 checks.
+the alternate screen, search, real ConPTY one-shot and interactive sessions, and Windows startup registration: 51 checks.
 
 ## Configuration and logs
 

@@ -5,6 +5,7 @@ using CmdDock.Interop;
 using CmdDock.Models;
 using CmdDock.Services;
 using CmdDock.Terminal;
+using Microsoft.Win32;
 
 namespace CmdDock.SelfTest;
 
@@ -33,12 +34,56 @@ internal static class Program
         TestTabAndBackspace();
         TestSessionQueries();
         TestStartupOptions();
+        TestStartupRegistration();
         TestConPtyOneShot();
         TestConPtyInteractive();
 
         Console.WriteLine();
         Console.WriteLine($"通过 {_passed}，失败 {_failed}");
         return _failed == 0 ? 0 : 1;
+    }
+
+    private static void TestStartupRegistration()
+    {
+        Console.WriteLine("开机启动项");
+        // Use an isolated key so the real Windows startup configuration stays untouched.
+        var registryPath = @"Software\CmdDock\SelfTest-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            var startup = new StartupService(registryPath);
+            Check("启动项不存在时为关闭", !startup.IsEnabled());
+            startup.SetEnabled(false);
+            Check("重复关闭不存在的启动项", !startup.IsEnabled());
+
+            using (var key = Registry.CurrentUser.CreateSubKey(registryPath))
+            {
+                key.SetValue("OtherApp", "keep");
+            }
+
+            startup.SetEnabled(true);
+            Check("启用后能读取状态", startup.IsEnabled());
+            using (var key = Registry.CurrentUser.OpenSubKey(registryPath))
+            {
+                var command = key?.GetValue("CmdDock") as string;
+                Check("启动命令包含带引号的程序路径", command == $"\"{Environment.ProcessPath}\"", command);
+            }
+
+            startup.SetEnabled(true);
+            startup.SetEnabled(false);
+            Check("关闭后移除启动项", !startup.IsEnabled());
+            using (var key = Registry.CurrentUser.OpenSubKey(registryPath))
+            {
+                Check("保留其他启动项", key?.GetValue("OtherApp") as string == "keep");
+            }
+        }
+        catch (Exception ex)
+        {
+            Check("启动项读写", false, ex.Message);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(registryPath, throwOnMissingSubKey: false);
+        }
     }
 
     private static void Check(string name, bool condition, string? detail = null)

@@ -8,8 +8,8 @@ Windows 上的增强版命令提示符：原生 ConPTY、多标签、任意分�
 
 前往 [GitHub Releases](https://github.com/suboy1219/cmd-dock/releases/latest) 下载 Windows x64 版本：
 
-- `CmdDock-v1.0.0-win-x64.exe`：自带运行时，下载后直接运行。
-- `CmdDock-v1.0.0-win-x64-framework-dependent.exe`：精简版，需要安装 .NET 10 Desktop Runtime。
+- `CmdDock-v1.1.0-win-x64.exe`：自带运行时，下载后直接运行。
+- `CmdDock-v1.1.0-win-x64-framework-dependent.exe`：精简版，需要安装 .NET 10 Desktop Runtime。
 - `SHA256SUMS.txt`：发布文件的 SHA-256 校验值，可用 `Get-FileHash` 核对。
 
 <p align="center">
@@ -43,7 +43,8 @@ PowerShell 7，互不干扰。
   `netstat -ano`、`tasklist`，或直接清屏；也能新建标签、分屏、查找、打开书签和设置、重启终端
 - **输出留档**：`Ctrl+Shift+S` 手动保存；开启后关闭标签也会自动写 transcript
 - **外观**：暗色 / 亮色两套主题，标题栏 `☀` / `☾` 一键切换；另有高对比模式，可调字体、字号、窗口透明度和回滚行数
-- **托盘**：最小化后收进通知区并隐藏任务栏按钮，单击 / 双击托盘图标恢复，右键可显示或退出
+- **托盘**：启动后常驻系统通知区，最小化时隐藏任务栏按钮；单击 / 双击托盘图标恢复，右键可显示、最小化到托盘或退出
+- **开机启动**：在设置中开启“开机自动启动（当前用户）”，登录 Windows 后自动打开；取消勾选即可关闭，无需管理员权限
 - **顺手的小交互**：选中即复制（可选）、`Ctrl+滚轮` 缩放、`F11` 全屏
 
 ## 效果图
@@ -138,7 +139,7 @@ dotnet run --project tests\SelfTest\SelfTest.csproj
 ```
 
 自测覆盖终端缓冲区、ANSI 解析、宽字符、滚动区、备用屏、搜索，以及真实 ConPTY
-一次性命令和交互会话，共 45 项。
+一次性命令和交互会话，以及开机启动项读写，共 51 项。
 
 ## 配置与日志
 

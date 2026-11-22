@@ -44,6 +44,7 @@ public partial class MainWindow : Window
         _theme = ThemePalette.FromKey(settings.Theme);
         _trayIcon = new TrayIconService();
         _trayIcon.ShowRequested += RestoreFromTray;
+        _trayIcon.MinimizeRequested += () => WindowState = WindowState.Minimized;
         _trayIcon.ExitRequested += ExitFromTray;
 
         _toastTimer = new DispatcherTimer(DispatcherPriority.Background)
@@ -57,6 +58,7 @@ public partial class MainWindow : Window
         };
 
         RestoreWindowPlacement();
+        _restoreState = WindowState;
         ApplyTheme();
         Opacity = _settings.WindowOpacity;
         FontSizeText.Text = _settings.FontSize.ToString("0.#");
@@ -78,6 +80,7 @@ public partial class MainWindow : Window
         {
             CreateTab(GetStartupProfile());
             UpdateMaximizeGlyph();
+            _trayIcon.ShowIcon();
         };
     }
 
@@ -1297,7 +1300,6 @@ public partial class MainWindow : Window
         }
 
         Show();
-        _trayIcon.HideIcon();
         Activate();
         Topmost = true;
         Topmost = false;
@@ -1483,7 +1485,8 @@ public partial class MainWindow : Window
             _settings.WindowTop = bounds.Top;
             _settings.WindowWidth = bounds.Width;
             _settings.WindowHeight = bounds.Height;
-            _settings.WindowMaximized = WindowState == WindowState.Maximized;
+            _settings.WindowMaximized = (WindowState == WindowState.Minimized ? _restoreState : WindowState)
+                == WindowState.Maximized;
         }
     }
 }

@@ -5,12 +5,14 @@ using System.Windows.Input;
 using System.Windows.Media;
 using CmdDock.Interop;
 using CmdDock.Models;
+using CmdDock.Services;
 
 namespace CmdDock;
 
 public partial class SettingsWindow : Window
 {
     private readonly AppSettings _settings;
+    private readonly StartupService _startupService = new();
     private string _themeKey;
     private string _profileId;
 
@@ -29,6 +31,17 @@ public partial class SettingsWindow : Window
         CursorBlinkCheck.IsChecked = settings.CursorBlink;
         CopyOnSelectCheck.IsChecked = settings.CopyOnSelect;
         SaveTranscriptCheck.IsChecked = settings.SaveTranscripts;
+        try
+        {
+            StartWithWindowsCheck.IsChecked = _startupService.IsEnabled();
+        }
+        catch (Exception)
+        {
+            StartWithWindowsCheck.IsEnabled = false;
+            StartupErrorText.Text = "无法读取开机启动项，请检查当前用户的注册表访问权限。";
+            StartupErrorText.Visibility = Visibility.Visible;
+        }
+
         BuildProfileButtons();
         UpdateThemeButtons();
     }
@@ -142,6 +155,21 @@ public partial class SettingsWindow : Window
         {
             ShowError("回滚行数需要是整数");
             return;
+        }
+
+        if (StartWithWindowsCheck.IsEnabled)
+        {
+            try
+            {
+                _startupService.SetEnabled(StartWithWindowsCheck.IsChecked == true);
+            }
+            catch (Exception)
+            {
+                StartupErrorText.Text = "无法保存开机启动项，请检查程序位置和注册表访问权限后重试。";
+                StartupErrorText.Visibility = Visibility.Visible;
+                StartWithWindowsCheck.BringIntoView();
+                return;
+            }
         }
 
         _settings.Theme = _themeKey;

@@ -108,6 +108,18 @@
                         </StackPanel>
                     </Border>
 
+                    <TextBlock Text="启动" FontSize="13" FontWeight="SemiBold" Margin="0,18,0,10" />
+                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="14">
+                        <StackPanel>
+                            <CheckBox x:Name="StartWithWindowsCheck" Content="开机自动启动（当前用户）" />
+                            <TextBlock Text="登录 Windows 后自动打开 CmdDock，取消勾选可关闭。" FontSize="11"
+                                       Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="StartupErrorText" Foreground="{DynamicResource DangerBrush}"
+                                       FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Text="按住 Ctrl 滚动滚轮也可以快速缩放终端字体。" FontSize="11"
                                Foreground="{DynamicResource MutedBrush}" Margin="2,14,0,0" />
                 </StackPanel>
