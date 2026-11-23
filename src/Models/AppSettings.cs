@@ -52,6 +52,7 @@ public sealed class AppSettings
     public bool CopyOnSelect { get; set; }
     public bool SaveTranscripts { get; set; } = true;
     public bool RestoreWindow { get; set; } = true;
+    public bool CheckForUpdatesOnStartup { get; set; } = true;
     public string DefaultProfile { get; set; } = "cmd";
     public List<ShellProfile> Profiles { get; set; } = new();
     public List<Bookmark> Bookmarks { get; set; } = new();

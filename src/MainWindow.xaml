@@ -53,6 +53,8 @@
                             Click="ThemeButton_Click" Content="☀" FontSize="14" Width="24" Margin="4,0,0,0" />
                     <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" ToolTip="设置 (Ctrl+,)"
                             Click="SettingsButton_Click" Content="⚙" FontSize="14" Margin="6,0,0,0" />
+                    <Button x:Name="HelpButton" Style="{StaticResource IconButton}" ToolTip="帮助"
+                            Click="HelpButton_Click" Content="帮助" FontSize="12" Width="44" Margin="4,0,0,0" />
                     <Border Width="1" Height="18" Background="{DynamicResource BorderBrush}" Margin="8,0" />
                     <Button Style="{StaticResource IconButton}" Click="MinimizeButton_Click" Content="─" ToolTip="最小化" />
                     <Button x:Name="MaximizeButton" Style="{StaticResource IconButton}" Click="MaximizeButton_Click"
@@ -62,9 +64,28 @@
             </Grid>
 
             <Grid Grid.Row="1" x:Name="MainArea">
-                <Grid x:Name="PaneHost" ClipToBounds="True" />
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border x:Name="UpdateBanner" Visibility="Collapsed" Padding="12,6"
+                        Background="{DynamicResource AccentSoftBrush}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="UpdateText" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Button Grid.Column="1" Style="{StaticResource PillButton}" Content="前往下载"
+                                Click="DownloadUpdate_Click" Margin="10,0" />
+                        <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="✕" Width="26" Height="26"
+                                ToolTip="暂时关闭更新提示" Click="DismissUpdate_Click" />
+                    </Grid>
+                </Border>
+                <Grid x:Name="PaneHost" Grid.Row="1" ClipToBounds="True" />
 
-                <Border x:Name="SearchPanel" Visibility="Collapsed"
+                <Border x:Name="SearchPanel" Grid.Row="1" Visibility="Collapsed"
                         HorizontalAlignment="Right" VerticalAlignment="Top"
                         Margin="0,8,16,0" Padding="6"
                         Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
@@ -84,7 +105,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border x:Name="HistoryPanel" Visibility="Collapsed"
+                <Border x:Name="HistoryPanel" Grid.Row="1" Visibility="Collapsed"
                         HorizontalAlignment="Right" VerticalAlignment="Top"
                         Margin="0,8,16,8" Width="430"
                         Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
@@ -107,7 +128,7 @@
                     </Grid>
                 </Border>
 
-                <Border x:Name="BookmarkPanel" Visibility="Collapsed"
+                <Border x:Name="BookmarkPanel" Grid.Row="1" Visibility="Collapsed"
                         HorizontalAlignment="Right" VerticalAlignment="Top"
                         Margin="0,8,16,8" Width="470"
                         Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"

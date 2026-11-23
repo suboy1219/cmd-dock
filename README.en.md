@@ -54,6 +54,10 @@ PowerShell and PowerShell 7 in the same window without interference.
 - **Small conveniences**: optional copy-on-select, `Ctrl+wheel` zoom and `F11` full screen
 - **Start with Windows**: enable the current-user startup option in Settings to open CmdDock at sign-in;
   uncheck it to disable. Administrator privileges are not required
+- **Help and updates**: the title-bar Help menu opens documentation, issue reporting, a manual update check
+  and version information. Startup checks for stable GitHub releases run in the background by default;
+  newer versions show a download banner. Disable automatic checks in Settings. Offline checks do not
+  interrupt startup; download updates from the release page
 
 ## Screenshots
 
@@ -150,7 +154,8 @@ dotnet run --project tests\SelfTest\SelfTest.csproj
 ```
 
 The self-test covers the terminal buffer, ANSI parsing, wide characters, scroll regions,
-the alternate screen, search, real ConPTY one-shot and interactive sessions, and Windows startup registration: 51 checks.
+the alternate screen, search, real ConPTY one-shot and interactive sessions, Windows startup registration,
+and update checks (version ordering, error responses and cancellation): 71 checks.
 
 ## Configuration and logs
 

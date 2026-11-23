@@ -26,6 +26,10 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings;
     private readonly TrayIconService _trayIcon;
     private readonly string? _startupDirectory;
+    private readonly UpdateService _updateService = new();
+    private readonly CancellationTokenSource _updateCancellation = new();
+    private bool _checkingForUpdates;
+    private UpdateCheckResult? _availableUpdate;
     private readonly List<TerminalTab> _tabs = new();
     private readonly DispatcherTimer _toastTimer;
     private TerminalTab? _activeTab;
@@ -76,11 +80,15 @@ public partial class MainWindow : Window
             }
         };
         Closing += OnClosing;
-        Loaded += (_, _) =>
+        Loaded += async (_, _) =>
         {
             CreateTab(GetStartupProfile());
             UpdateMaximizeGlyph();
             _trayIcon.ShowIcon();
+            if (_settings.CheckForUpdatesOnStartup)
+            {
+                await CheckForUpdatesAsync(manual: false);
+            }
         };
     }
 
@@ -1257,6 +1265,105 @@ public partial class MainWindow : Window
 
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettings();
 
+    private void HelpButton_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = HelpButton,
+            Placement = PlacementMode.Bottom,
+        };
+        menu.Items.Add(CreateMenuItem("使用说明", () => OpenWebPage(UpdateService.ProjectUrl + "#readme")));
+        menu.Items.Add(CreateMenuItem("反馈问题", () => OpenWebPage(UpdateService.ProjectUrl + "/issues")));
+        menu.Items.Add(new Separator());
+        var checkItem = new MenuItem
+        {
+            Header = _checkingForUpdates ? "正在检测更新…" : "检测更新",
+            IsEnabled = !_checkingForUpdates,
+        };
+        checkItem.Click += async (_, _) => await CheckForUpdatesAsync(manual: true);
+        menu.Items.Add(checkItem);
+        menu.Items.Add(CreateMenuItem("关于 CmdDock", () => MessageBox.Show(this,
+            $"CmdDock {UpdateService.CurrentVersion.ToString(3)}\n\n多标签、分屏的 Windows 终端。\n\n{UpdateService.ProjectUrl}",
+            "关于 CmdDock", MessageBoxButton.OK, MessageBoxImage.Information)));
+        menu.IsOpen = true;
+    }
+
+    private async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (_checkingForUpdates || _isExiting)
+        {
+            return;
+        }
+
+        _checkingForUpdates = true;
+        if (manual)
+        {
+            ShowToast("正在检查更新…");
+        }
+
+        try
+        {
+            var result = await _updateService.CheckAsync(_updateCancellation.Token);
+            if (_isExiting)
+            {
+                return;
+            }
+
+            if (result?.IsUpdateAvailable == true)
+            {
+                _availableUpdate = result;
+                UpdateText.Text = $"发现新版本 {result.TagName}（当前 {result.CurrentVersion.ToString(3)}）";
+                UpdateBanner.Visibility = Visibility.Visible;
+                if (manual)
+                {
+                    ShowToast($"发现新版本 {result.TagName}，点击“前往下载”查看发布说明和下载文件。");
+                }
+            }
+            else if (manual)
+            {
+                MessageBox.Show(this,
+                    result == null ? "暂时没有可用的正式发布版。" : $"当前已是最新版本（{result.CurrentVersion.ToString(3)}）。",
+                    "检查更新", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException
+                                   or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            if (manual && !_isExiting)
+            {
+                MessageBox.Show(this, "无法检查更新，请检查网络连接后重试。GitHub 暂时不可用或请求次数受限时也可能出现此提示。",
+                    "检查更新", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        finally
+        {
+            _checkingForUpdates = false;
+        }
+    }
+
+    private void DownloadUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate != null)
+        {
+            OpenWebPage(_availableUpdate.ReleaseUrl);
+        }
+    }
+
+    private void DismissUpdate_Click(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
+
+    private void OpenWebPage(string url)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show(this, $"无法打开浏览器，请手动访问：\n{url}", "CmdDock",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void ThemeButton_Click(object sender, RoutedEventArgs e)
     {
         _settings.Theme = _theme.IsLight ? "dark" : "light";
@@ -1465,6 +1572,8 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         _isExiting = true;
+        _updateCancellation.Cancel();
+        _updateCancellation.Dispose();
         _trayIcon.Dispose();
         SaveWindowPlacement();
         _settingsService.Save(_settings);

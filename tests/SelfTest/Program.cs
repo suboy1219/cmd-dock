@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net;
+using System.Net.Http;
 using System.Windows.Threading;
 using CmdDock.Interop;
 using CmdDock.Models;
@@ -35,6 +37,7 @@ internal static class Program
         TestSessionQueries();
         TestStartupOptions();
         TestStartupRegistration();
+        TestUpdatesAsync().GetAwaiter().GetResult();
         TestConPtyOneShot();
         TestConPtyInteractive();
 
@@ -83,6 +86,106 @@ internal static class Program
         finally
         {
             Registry.CurrentUser.DeleteSubKeyTree(registryPath, throwOnMissingSubKey: false);
+        }
+    }
+
+    private static async Task TestUpdatesAsync()
+    {
+        Console.WriteLine("更新检测（模拟 GitHub 响应，不访问网络）");
+        using var handler = new ReleaseHandler();
+        using var client = new HttpClient(handler);
+        var service = new UpdateService(client);
+
+        handler.Body = """{"tag_name":"v9999.0.0","draft":false,"prerelease":false}""";
+        var newer = await service.CheckAsync();
+        Check("识别新正式版", newer?.IsUpdateAvailable == true);
+        Check("请求官方 latest API 且携带客户端标识", handler.RequestUri ==
+            "https://api.github.com/repos/suboy1219/cmd-dock/releases/latest" && handler.HasHeaders);
+        Check("下载链接指向对应发布页", newer?.ReleaseUrl == UpdateService.ProjectUrl + "/releases/tag/v9999.0.0");
+
+        handler.Body = $"{{\"tag_name\":\"v{UpdateService.CurrentVersion.ToString(3)}\"}}";
+        var same = await service.CheckAsync();
+        Check("当前三段版本与四段程序集版本一致", same != null && !same.IsUpdateAvailable);
+
+        handler.Body = """{"tag_name":"V0.1.0+build.42"}""";
+        var older = await service.CheckAsync();
+        Check("忽略构建元数据且不提示降级", older != null && !older.IsUpdateAvailable
+            && older.LatestVersion == new Version(0, 1, 0, 0));
+        Check("版本按数值比较", new UpdateCheckResult(new Version(1, 9, 0, 0), new Version(1, 10, 0, 0), "v1.10.0").IsUpdateAvailable);
+
+        handler.Body = """{"tag_name":"v9999.0.0-beta.1","prerelease":true}""";
+        Check("不推送预发布版", await service.CheckAsync() == null);
+        handler.Body = """{"tag_name":"v9999.0.0","draft":true}""";
+        Check("不推送草稿", await service.CheckAsync() == null);
+
+        handler.StatusCode = HttpStatusCode.NotFound;
+        Check("尚无正式版时返回空结果", await service.CheckAsync() == null);
+        handler.StatusCode = HttpStatusCode.Forbidden;
+        await CheckUpdateErrorAsync<HttpRequestException>("GitHub 限流不误报为最新版本", service);
+        handler.StatusCode = HttpStatusCode.OK;
+        handler.Body = """{"tag_name":"invalid"}""";
+        await CheckUpdateErrorAsync<System.Text.Json.JsonException>("拒绝无效版本号", service);
+        handler.Body = """{"tag_name":"v9999.0.0-beta.1"}""";
+        await CheckUpdateErrorAsync<System.Text.Json.JsonException>("未标记的预发布标签不当作正式版", service);
+        handler.Body = "{}";
+        await CheckUpdateErrorAsync<System.Text.Json.JsonException>("缺少版本号不误报为最新版本", service);
+        handler.Body = "not json";
+        await CheckUpdateErrorAsync<System.Text.Json.JsonException>("响应损坏可识别", service);
+        handler.Body = "null";
+        await CheckUpdateErrorAsync<System.Text.Json.JsonException>("空响应可识别", service);
+
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await CheckUpdateErrorAsync<OperationCanceledException>("关闭应用时可取消检查", service, cancellation.Token);
+        handler.Failure = new HttpRequestException("offline");
+        await CheckUpdateErrorAsync<HttpRequestException>("网络断开可识别", service);
+        handler.Failure = new TaskCanceledException("timeout");
+        await CheckUpdateErrorAsync<OperationCanceledException>("请求超时可识别", service);
+
+        var oldSettings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{}");
+        Check("旧配置默认启用启动更新检测", oldSettings?.CheckForUpdatesOnStartup == true);
+        var settingsJson = System.Text.Json.JsonSerializer.Serialize(new { CheckForUpdatesOnStartup = false });
+        Check("保留关闭更新检测的设置", System.Text.Json.JsonSerializer.Deserialize<AppSettings>(settingsJson)?.CheckForUpdatesOnStartup == false);
+    }
+
+    private static async Task CheckUpdateErrorAsync<T>(string name, UpdateService service,
+        CancellationToken cancellationToken = default) where T : Exception
+    {
+        try
+        {
+            await service.CheckAsync(cancellationToken);
+            Check(name, false, "未返回预期错误");
+        }
+        catch (T)
+        {
+            Check(name, true);
+        }
+        catch (Exception ex)
+        {
+            Check(name, false, ex.GetType().Name);
+        }
+    }
+
+    private sealed class ReleaseHandler : HttpMessageHandler
+    {
+        public HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;
+        public string Body { get; set; } = "{}";
+        public string? RequestUri { get; private set; }
+        public bool HasHeaders { get; private set; }
+        public Exception? Failure { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Failure != null)
+            {
+                return Task.FromException<HttpResponseMessage>(Failure);
+            }
+
+            RequestUri = request.RequestUri?.AbsoluteUri;
+            HasHeaders = request.Headers.UserAgent.ToString().StartsWith("CmdDock/", StringComparison.Ordinal)
+                && request.Headers.Accept.ToString() == "application/vnd.github+json";
+            return Task.FromResult(new HttpResponseMessage(StatusCode) { Content = new StringContent(Body) });
         }
     }
 

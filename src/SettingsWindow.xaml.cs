@@ -31,6 +31,7 @@ public partial class SettingsWindow : Window
         CursorBlinkCheck.IsChecked = settings.CursorBlink;
         CopyOnSelectCheck.IsChecked = settings.CopyOnSelect;
         SaveTranscriptCheck.IsChecked = settings.SaveTranscripts;
+        CheckForUpdatesCheck.IsChecked = settings.CheckForUpdatesOnStartup;
         try
         {
             StartWithWindowsCheck.IsChecked = _startupService.IsEnabled();
@@ -182,6 +183,7 @@ public partial class SettingsWindow : Window
         _settings.CursorBlink = CursorBlinkCheck.IsChecked == true;
         _settings.CopyOnSelect = CopyOnSelectCheck.IsChecked == true;
         _settings.SaveTranscripts = SaveTranscriptCheck.IsChecked == true;
+        _settings.CheckForUpdatesOnStartup = CheckForUpdatesCheck.IsChecked == true;
         _settings.DefaultProfile = _profileId;
         DialogResult = true;
     }
