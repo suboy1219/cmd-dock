@@ -1,5 +1,7 @@
 # CmdDock
 
+官网: [https://suboy1219.github.io/suboy](https://suboy1219.github.io/suboy)
+
 A PowerCmd-style terminal host for Windows, built natively with WPF and ConPTY:
 tabs, nested split panes, search, command history and directory bookmarks.
 
