@@ -11,8 +11,8 @@ tabs, nested split panes, search, command history and directory bookmarks.
 
 Download the Windows x64 builds from [GitHub Releases](https://github.com/suboy1219/cmd-dock/releases/latest):
 
-- `CmdDock-v1.1.0-win-x64.exe`: bundles the runtime; download and run directly.
-- `CmdDock-v1.1.0-win-x64-framework-dependent.exe`: smaller build; requires the .NET 10 Desktop Runtime.
+- `CmdDock-v1.1.2-win-x64.exe`: bundles the runtime; download and run directly.
+- `CmdDock-v1.1.2-win-x64-framework-dependent.exe`: smaller build; requires the .NET 10 Desktop Runtime.
 - `SHA256SUMS.txt`: SHA-256 checksums for the release files; verify with `Get-FileHash`.
 
 <p align="center">
@@ -165,7 +165,7 @@ dotnet run --project tests\SelfTest\SelfTest.csproj
 The self-test covers the terminal buffer, ANSI parsing, wide characters, scroll regions,
 the alternate screen, search, real ConPTY one-shot and interactive sessions, Windows
 startup registration, update checks (version ordering, error responses and cancellation),
-and Explorer context menu installation, repair, and removal.
+and Explorer context menu installation, repair, and removal: 88 checks.
 
 ## Configuration and logs
 

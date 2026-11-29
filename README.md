@@ -10,8 +10,8 @@ Windows 上的增强版命令提示符：原生 ConPTY、多标签、任意分�
 
 前往 [GitHub Releases](https://github.com/suboy1219/cmd-dock/releases/latest) 下载 Windows x64 版本：
 
-- `CmdDock-v1.1.0-win-x64.exe`：自带运行时，下载后直接运行。
-- `CmdDock-v1.1.0-win-x64-framework-dependent.exe`：精简版，需要安装 .NET 10 Desktop Runtime。
+- `CmdDock-v1.1.2-win-x64.exe`：自带运行时，下载后直接运行。
+- `CmdDock-v1.1.2-win-x64-framework-dependent.exe`：精简版，需要安装 .NET 10 Desktop Runtime。
 - `SHA256SUMS.txt`：发布文件的 SHA-256 校验值，可用 `Get-FileHash` 核对。
 
 <p align="center">
@@ -150,7 +150,7 @@ dotnet run --project tests\SelfTest\SelfTest.csproj
 
 自测覆盖终端缓冲区、ANSI 解析、宽字符、滚动区、备用屏、搜索，以及真实 ConPTY
 一次性命令和交互会话、开机启动项读写、更新检测的版本比较、异常响应和取消，
-以及资源管理器右键菜单添加、修复和移除。
+以及资源管理器右键菜单添加、修复和移除，共 88 项。
 
 ## 配置与日志
 
