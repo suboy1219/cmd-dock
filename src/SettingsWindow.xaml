@@ -108,6 +108,28 @@
                         </StackPanel>
                     </Border>
 
+                    <TextBlock Text="资源管理器右键菜单" FontSize="13" FontWeight="SemiBold" Margin="0,18,0,10" />
+                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="10" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="在此目录下创建cmd" FontSize="12.5" />
+                            <TextBlock Text="在文件夹空白处、文件夹或磁盘上右键，即可在该目录打开 CmdDock。" FontSize="11"
+                                       Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="Windows 11 请在“显示更多选项”中查看。添加和移除立即生效，无需管理员权限。" FontSize="11"
+                                       Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="ContextMenuStatusText" FontSize="11" Margin="0,10,0,0"
+                                       Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button x:Name="InstallContextMenuButton" Style="{StaticResource PillButton}"
+                                        Content="添加到右键菜单" Margin="0,0,8,0" Click="InstallContextMenu_Click" />
+                                <Button x:Name="UninstallContextMenuButton" Style="{StaticResource PillButton}"
+                                        Content="移除右键菜单" Click="UninstallContextMenu_Click" />
+                            </WrapPanel>
+                            <TextBlock x:Name="ContextMenuErrorText" Foreground="{DynamicResource DangerBrush}"
+                                       FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Text="启动" FontSize="13" FontWeight="SemiBold" Margin="0,18,0,10" />
                     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1" CornerRadius="10" Padding="14">

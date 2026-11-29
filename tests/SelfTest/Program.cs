@@ -38,6 +38,7 @@ internal static class Program
         TestStartupOptions();
         TestStartupRegistration();
         TestUpdatesAsync().GetAwaiter().GetResult();
+        TestExplorerContextMenu();
         TestConPtyOneShot();
         TestConPtyInteractive();
 
@@ -186,6 +187,84 @@ internal static class Program
             HasHeaders = request.Headers.UserAgent.ToString().StartsWith("CmdDock/", StringComparison.Ordinal)
                 && request.Headers.Accept.ToString() == "application/vnd.github+json";
             return Task.FromResult(new HttpResponseMessage(StatusCode) { Content = new StringContent(Body) });
+        }
+    }
+
+    private static void TestExplorerContextMenu()
+    {
+        Console.WriteLine("资源管理器右键菜单");
+        var registryPath = @"Software\CmdDock\SelfTest-" + Guid.NewGuid().ToString("N");
+        var directory = Path.Combine(Path.GetTempPath(), "CmdDock 右键测试 " + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var executable = Path.Combine(directory, "CmdDock.exe");
+        File.WriteAllText(executable, "test");
+        var menu = new ExplorerContextMenuService(registryPath, executable);
+        string[] roots = [@"Directory\Background", "Directory", "Drive"];
+        try
+        {
+            Check("菜单不存在时显示未添加", menu.GetStatus() == ExplorerContextMenuStatus.NotInstalled);
+            menu.Uninstall();
+            Check("重复移除不存在的菜单", menu.GetStatus() == ExplorerContextMenuStatus.NotInstalled);
+            using (var other = Registry.CurrentUser.CreateSubKey(registryPath + @"\Directory\shell\OtherApp"))
+            {
+                other.SetValue("", "keep");
+            }
+
+            menu.Install();
+            Check("添加后显示已添加", menu.GetStatus() == ExplorerContextMenuStatus.Installed);
+            foreach (var root in roots)
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(registryPath + @"\" + root + @"\shell\CmdDockHere");
+                using var command = key?.OpenSubKey("command");
+                Check(root + " 菜单标题和图标", key?.GetValue("") as string == "在此目录下创建cmd"
+                    && key.GetValue("Icon") as string == $"\"{executable}\",0");
+                Check(root + " 命令支持空格、中文和磁盘根目录",
+                    command?.GetValue("") as string == $"\"{executable}\" --directory \"%V\\.\"");
+            }
+
+            Registry.CurrentUser.DeleteSubKeyTree(registryPath + @"\Drive\shell\CmdDockHere");
+            Check("缺失部分菜单时提示修复", menu.GetStatus() == ExplorerContextMenuStatus.NeedsRepair);
+            menu.Install();
+            Check("重新添加修复缺失菜单", menu.GetStatus() == ExplorerContextMenuStatus.Installed);
+
+            var movedExecutable = Path.Combine(directory, "Moved CmdDock.exe");
+            File.WriteAllText(movedExecutable, "test");
+            var movedMenu = new ExplorerContextMenuService(registryPath, movedExecutable);
+            Check("移动程序后提示重新添加", movedMenu.GetStatus() == ExplorerContextMenuStatus.NeedsRepair);
+            movedMenu.Install();
+            Check("重新添加更新程序路径", movedMenu.GetStatus() == ExplorerContextMenuStatus.Installed
+                && menu.GetStatus() == ExplorerContextMenuStatus.NeedsRepair);
+
+            var missingMenu = new ExplorerContextMenuService(registryPath, Path.Combine(directory, "missing.exe"));
+            var rejectedMissingExecutable = false;
+            try
+            {
+                missingMenu.Install();
+            }
+            catch (InvalidOperationException)
+            {
+                rejectedMissingExecutable = true;
+            }
+            Check("拒绝注册不存在的程序并保留原菜单", rejectedMissingExecutable
+                && movedMenu.GetStatus() == ExplorerContextMenuStatus.Installed);
+
+            menu.Uninstall();
+            Check("移除后所有菜单均不存在", roots.All(root =>
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(registryPath + @"\" + root + @"\shell\CmdDockHere");
+                return key == null;
+            }));
+            using var otherKey = Registry.CurrentUser.OpenSubKey(registryPath + @"\Directory\shell\OtherApp");
+            Check("移除时保留其他应用菜单", otherKey?.GetValue("") as string == "keep");
+        }
+        catch (Exception ex)
+        {
+            Check("右键菜单读写", false, ex.Message);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(registryPath, throwOnMissingSubKey: false);
+            Directory.Delete(directory, recursive: true);
         }
     }
 
@@ -377,6 +456,8 @@ internal static class Program
         Check(
             "不存在的目录",
             StartupOptions.ParseDirectory(new[] { "--directory", Path.Combine(directory, "CmdDock-No-Such-Dir") }) == null);
+        var driveRoot = Path.GetPathRoot(directory)!;
+        Check("右键菜单支持磁盘根目录", StartupOptions.ParseDirectory(new[] { "--directory", driveRoot + @"\." }) == driveRoot);
     }
 
     private static void TestConPtyOneShot()

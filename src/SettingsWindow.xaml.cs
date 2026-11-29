@@ -13,6 +13,7 @@ public partial class SettingsWindow : Window
 {
     private readonly AppSettings _settings;
     private readonly StartupService _startupService = new();
+    private readonly ExplorerContextMenuService _contextMenuService = new();
     private string _themeKey;
     private string _profileId;
 
@@ -43,8 +44,63 @@ public partial class SettingsWindow : Window
             StartupErrorText.Visibility = Visibility.Visible;
         }
 
+        RefreshContextMenuStatus();
         BuildProfileButtons();
         UpdateThemeButtons();
+    }
+
+    private void RefreshContextMenuStatus()
+    {
+        try
+        {
+            var status = _contextMenuService.GetStatus();
+            ContextMenuStatusText.Text = status switch
+            {
+                ExplorerContextMenuStatus.Installed => "已添加到右键菜单（当前用户）",
+                ExplorerContextMenuStatus.NeedsRepair => "菜单注册不完整或程序位置已变更，请重新添加。",
+                _ => "尚未添加到右键菜单",
+            };
+            InstallContextMenuButton.Content = status == ExplorerContextMenuStatus.NotInstalled
+                ? "添加到右键菜单" : "重新添加右键菜单";
+            UninstallContextMenuButton.IsEnabled = status != ExplorerContextMenuStatus.NotInstalled;
+        }
+        catch (Exception)
+        {
+            ContextMenuStatusText.Text = "无法读取右键菜单状态。";
+            ContextMenuErrorText.Text = "请检查程序位置和当前用户的注册表访问权限后重试。";
+            ContextMenuErrorText.Visibility = Visibility.Visible;
+            UninstallContextMenuButton.IsEnabled = true;
+        }
+    }
+
+    private void InstallContextMenu_Click(object sender, RoutedEventArgs e) => ChangeContextMenu(install: true);
+
+    private void UninstallContextMenu_Click(object sender, RoutedEventArgs e) => ChangeContextMenu(install: false);
+
+    private void ChangeContextMenu(bool install)
+    {
+        ContextMenuErrorText.Visibility = Visibility.Collapsed;
+        try
+        {
+            if (install)
+            {
+                _contextMenuService.Install();
+            }
+            else
+            {
+                _contextMenuService.Uninstall();
+            }
+
+            RefreshContextMenuStatus();
+        }
+        catch (Exception)
+        {
+            RefreshContextMenuStatus();
+            ContextMenuErrorText.Text = install
+                ? "添加失败，请确认程序仍在原位置，并检查当前用户的注册表访问权限后重试。"
+                : "移除失败，请检查当前用户的注册表访问权限后重试。";
+            ContextMenuErrorText.Visibility = Visibility.Visible;
+        }
     }
 
     private void BuildProfileButtons()

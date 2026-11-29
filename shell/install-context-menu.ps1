@@ -10,7 +10,7 @@ if (-not (Test-Path -LiteralPath $resolvedApp -PathType Leaf)) {
 }
 
 $label = '在此目录下创建cmd'
-$command = '"{0}" --directory "%V"' -f $resolvedApp
+$command = '"{0}" --directory "%V\."' -f $resolvedApp
 $icon = '"{0}",0' -f $resolvedApp
 $roots = @('Directory\Background', 'Directory', 'Drive')
 

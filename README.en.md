@@ -127,8 +127,15 @@ The output is `dist\CmdDock.exe`.
 
 ## Explorer context menu
 
-After installation, right-click a folder, a folder background or a drive and choose
-“在此目录下创建cmd” (“Create cmd here”). CmdDock opens a new window in that directory.
+Open Settings (`Ctrl+,`), find “资源管理器右键菜单” (Explorer context menu), and click
+“添加到右键菜单” (Add to context menu). Then right-click a folder, a folder background
+or a drive and choose “在此目录下创建cmd” (“Create cmd here”). CmdDock opens a new window
+in that directory. Adding and removing take effect immediately without clicking Save.
+
+Settings shows the registration status and provides a removal button. Keep the EXE in
+a fixed location; after moving it, use the add-again button to update the registered path.
+
+Alternatively, install with the script:
 
 ```powershell
 .\shell\install-context-menu.ps1
@@ -156,8 +163,9 @@ dotnet run --project tests\SelfTest\SelfTest.csproj
 ```
 
 The self-test covers the terminal buffer, ANSI parsing, wide characters, scroll regions,
-the alternate screen, search, real ConPTY one-shot and interactive sessions, Windows startup registration,
-and update checks (version ordering, error responses and cancellation): 71 checks.
+the alternate screen, search, real ConPTY one-shot and interactive sessions, Windows
+startup registration, update checks (version ordering, error responses and cancellation),
+and Explorer context menu installation, repair, and removal.
 
 ## Configuration and logs
 
