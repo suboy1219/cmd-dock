@@ -1273,6 +1273,7 @@ public partial class MainWindow : Window
             Placement = PlacementMode.Bottom,
         };
         menu.Items.Add(CreateMenuItem("使用说明", () => OpenWebPage(UpdateService.ProjectUrl + "#readme")));
+        menu.Items.Add(CreateMenuItem("GitHub 项目主页", () => OpenWebPage(UpdateService.ProjectUrl)));
         menu.Items.Add(CreateMenuItem("反馈问题", () => OpenWebPage(UpdateService.ProjectUrl + "/issues")));
         menu.Items.Add(new Separator());
         var checkItem = new MenuItem
