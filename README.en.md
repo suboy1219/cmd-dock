@@ -11,8 +11,8 @@ tabs, nested split panes, search, command history and directory bookmarks.
 
 Download the Windows x64 builds from [GitHub Releases](https://github.com/suboy1219/cmd-dock/releases/latest):
 
-- `CmdDock-v1.1.2-win-x64.exe`: bundles the runtime; download and run directly.
-- `CmdDock-v1.1.2-win-x64-framework-dependent.exe`: smaller build; requires the .NET 10 Desktop Runtime.
+- `CmdDock-v1.1.3-win-x64.exe`: bundles the runtime; download and run directly.
+- `CmdDock-v1.1.3-win-x64-framework-dependent.exe`: smaller build; requires the .NET 10 Desktop Runtime.
 - `SHA256SUMS.txt`: SHA-256 checksums for the release files; verify with `Get-FileHash`.
 
 <p align="center">
@@ -56,8 +56,10 @@ PowerShell and PowerShell 7 in the same window without interference.
 - **Small conveniences**: optional copy-on-select, `Ctrl+wheel` zoom and `F11` full screen
 - **Start with Windows**: enable the current-user startup option in Settings to open CmdDock at sign-in;
   uncheck it to disable. Administrator privileges are not required
-- **Help and updates**: the title-bar Help menu opens documentation, issue reporting, a manual update check
-  and version information. Startup checks for stable GitHub releases run in the background by default;
+- **Explorer context menu**: add, repair or remove the current-user “Create cmd here” menu from Settings.
+  Registration status is shown, changes take effect immediately, and no administrator rights are required
+- **Help and updates**: the title-bar Help menu opens documentation, issue reporting, the GitHub project page,
+  a manual update check and version information. Startup checks for stable GitHub releases run in the background by default;
   newer versions show a download banner. Disable automatic checks in Settings. Offline checks do not
   interrupt startup; download updates from the release page
 
@@ -77,7 +79,13 @@ in the search box.
   <img src="docs/images/settings.png" width="320" alt="Settings window" />
 </p>
 
-Settings: theme, font, opacity, default shell, scrollback and copy behavior.
+Settings: theme, font, opacity, default shell, scrollback, copy behavior and Explorer context-menu registration.
+
+<p align="center">
+  <img src="docs/images/settings-context-menu.png" width="320" alt="Explorer context menu settings" />
+</p>
+
+Explorer context-menu settings: shows the current registration state and lets you add or remove “Create cmd here”. After moving the EXE, click “重新添加右键菜单” (add again) to repair the registered path.
 
 ## Keyboard shortcuts
 
@@ -203,6 +211,7 @@ publish.ps1     single-file publish script
 
 ## Screenshot privacy
 
-The screenshots were produced from an isolated demo workspace and demo configuration.
+The terminal screenshots were produced from an isolated demo workspace and demo configuration.
 They contain only sample paths such as `C:\Demo\project`; no real user name, IP address,
-host name or private files are shown.
+host name or private files are shown. The Settings screenshots use default settings and
+contain no account or personal path data.
