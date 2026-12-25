@@ -239,20 +239,34 @@ public partial class MainWindow : Window
         menu.Items.Add(new Separator());
 
         var commands = new MenuItem { Header = "常用命令" };
-        commands.Items.Add(CreateMenuItem("dir   列出当前目录", () => InsertCommonCommand(view, "dir")));
-        commands.Items.Add(CreateMenuItem("cd ..   返回上级目录", () => InsertCommonCommand(view, "cd ..")));
-        commands.Items.Add(CreateMenuItem("tree   显示目录树", () => InsertCommonCommand(view, "tree")));
-        commands.Items.Add(new Separator());
-        commands.Items.Add(CreateMenuItem("ipconfig   查看网络配置", () => InsertCommonCommand(view, "ipconfig")));
-        commands.Items.Add(CreateMenuItem("ping   测试网络连通", () => InsertCommonCommand(view, "ping ")));
-        commands.Items.Add(CreateMenuItem("netstat -ano   查看端口占用", () => InsertCommonCommand(view, "netstat -ano")));
-        commands.Items.Add(new Separator());
-        commands.Items.Add(CreateMenuItem("tasklist   查看进程列表", () => InsertCommonCommand(view, "tasklist")));
-        commands.Items.Add(CreateMenuItem("cls   清屏", () =>
+        var commonCommands = _settings.CommonCommands ?? new List<CommonCommand>();
+        if (commonCommands.Count == 0)
         {
-            view.RunCommand("cls");
-            view.Focus();
-        }));
+            commands.Items.Add(new MenuItem { Header = "暂无常用命令", IsEnabled = false });
+        }
+        else
+        {
+            foreach (var command in commonCommands)
+            {
+                var commandText = command.Command;
+                var runImmediately = command.RunImmediately;
+                commands.Items.Add(CreateMenuItem(EscapeMenuHeader(command.MenuHeader), () =>
+                {
+                    if (runImmediately)
+                    {
+                        view.RunCommand(commandText);
+                        view.Focus();
+                    }
+                    else
+                    {
+                        InsertCommonCommand(view, commandText);
+                    }
+                }));
+            }
+        }
+
+        commands.Items.Add(new Separator());
+        commands.Items.Add(CreateMenuItem("编辑常用命令…", () => OpenSettings(focusCommonCommands: true)));
         menu.Items.Add(commands);
 
         menu.Items.Add(new Separator());
@@ -282,6 +296,8 @@ public partial class MainWindow : Window
         item.Click += (_, _) => action();
         return item;
     }
+
+    private static string EscapeMenuHeader(string text) => text.Replace("_", "__");
 
     private static void InsertCommonCommand(TerminalView view, string command)
     {
@@ -950,9 +966,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OpenSettings()
+    private void OpenSettings() => OpenSettings(focusCommonCommands: false);
+
+    private void OpenSettings(bool focusCommonCommands)
     {
-        var window = new SettingsWindow(_settings, _theme) { Owner = this };
+        var window = new SettingsWindow(_settings, _theme, focusCommonCommands) { Owner = this };
         if (window.ShowDialog() == true)
         {
             ApplyTheme();

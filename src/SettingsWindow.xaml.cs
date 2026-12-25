@@ -11,13 +11,24 @@ namespace CmdDock;
 
 public partial class SettingsWindow : Window
 {
+    private sealed class CommonCommandEditor
+    {
+        public required Grid Container { get; init; }
+        public required TextBox CommandBox { get; init; }
+        public required TextBox DescriptionBox { get; init; }
+        public required CheckBox RunImmediatelyCheck { get; init; }
+        public required Button MoveUpButton { get; init; }
+        public required Button MoveDownButton { get; init; }
+    }
+
     private readonly AppSettings _settings;
     private readonly StartupService _startupService = new();
     private readonly ExplorerContextMenuService _contextMenuService = new();
+    private readonly List<CommonCommandEditor> _commonCommandEditors = new();
     private string _themeKey;
     private string _profileId;
 
-    public SettingsWindow(AppSettings settings, ThemePalette theme)
+    public SettingsWindow(AppSettings settings, ThemePalette theme, bool focusCommonCommands = false)
     {
         InitializeComponent();
         _settings = settings;
@@ -46,7 +57,176 @@ public partial class SettingsWindow : Window
 
         RefreshContextMenuStatus();
         BuildProfileButtons();
+        BuildCommonCommandEditors(settings.CommonCommands ?? CommonCommand.CreateDefaults());
         UpdateThemeButtons();
+
+        if (focusCommonCommands)
+        {
+            Loaded += (_, _) =>
+            {
+                CommonCommandsSection.BringIntoView();
+                if (_commonCommandEditors.Count > 0)
+                {
+                    _commonCommandEditors[0].CommandBox.Focus();
+                }
+            };
+        }
+    }
+
+    private void BuildCommonCommandEditors(IEnumerable<CommonCommand> commands)
+    {
+        _commonCommandEditors.Clear();
+        CommonCommandsHost.Children.Clear();
+        foreach (var command in commands)
+        {
+            var editor = CreateCommonCommandEditor(command);
+            _commonCommandEditors.Add(editor);
+            CommonCommandsHost.Children.Add(editor.Container);
+        }
+
+        UpdateCommonCommandButtons();
+    }
+
+    private CommonCommandEditor CreateCommonCommandEditor(CommonCommand command)
+    {
+        var commandBox = new TextBox
+        {
+            Text = command.Command,
+            ToolTip = "要插入或执行的命令",
+            FontSize = 12.5,
+            Padding = new Thickness(7, 4, 7, 4),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var descriptionBox = new TextBox
+        {
+            Text = command.Description,
+            ToolTip = "显示在右键菜单中的说明",
+            FontSize = 12.5,
+            Padding = new Thickness(7, 4, 7, 4),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var runImmediatelyCheck = new CheckBox
+        {
+            Content = "直接执行",
+            IsChecked = command.RunImmediately,
+            ToolTip = "勾选后点击菜单会立即运行命令，否则只插入到提示符",
+            FontSize = 12,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var moveUpButton = CreateCommandActionButton("↑", "上移");
+        var moveDownButton = CreateCommandActionButton("↓", "下移");
+        var deleteButton = CreateCommandActionButton("✕", "删除");
+
+        var actions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        actions.Children.Add(moveUpButton);
+        actions.Children.Add(moveDownButton);
+        actions.Children.Add(deleteButton);
+
+        var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
+
+        Grid.SetColumn(commandBox, 0);
+        row.Children.Add(commandBox);
+        Grid.SetColumn(descriptionBox, 2);
+        row.Children.Add(descriptionBox);
+        Grid.SetColumn(runImmediatelyCheck, 4);
+        row.Children.Add(runImmediatelyCheck);
+        Grid.SetColumn(actions, 6);
+        row.Children.Add(actions);
+
+        var editor = new CommonCommandEditor
+        {
+            Container = row,
+            CommandBox = commandBox,
+            DescriptionBox = descriptionBox,
+            RunImmediatelyCheck = runImmediatelyCheck,
+            MoveUpButton = moveUpButton,
+            MoveDownButton = moveDownButton,
+        };
+        moveUpButton.Click += (_, _) => MoveCommonCommand(editor, -1);
+        moveDownButton.Click += (_, _) => MoveCommonCommand(editor, 1);
+        deleteButton.Click += (_, _) => RemoveCommonCommand(editor);
+        return editor;
+    }
+
+    private Button CreateCommandActionButton(string content, string toolTip) => new()
+    {
+        Content = content,
+        ToolTip = toolTip,
+        Style = (Style)FindResource("PillButton"),
+        Padding = new Thickness(5, 3, 5, 3),
+        Margin = new Thickness(2, 0, 0, 0),
+        MinWidth = 26,
+        FontSize = 11.5,
+    };
+
+    private void AddCommonCommand_Click(object sender, RoutedEventArgs e)
+    {
+        var editor = CreateCommonCommandEditor(new CommonCommand());
+        _commonCommandEditors.Add(editor);
+        CommonCommandsHost.Children.Add(editor.Container);
+        UpdateCommonCommandButtons();
+        editor.CommandBox.Focus();
+    }
+
+    private void RestoreDefaultCommands_Click(object sender, RoutedEventArgs e)
+    {
+        BuildCommonCommandEditors(CommonCommand.CreateDefaults());
+    }
+
+    private void RemoveCommonCommand(CommonCommandEditor editor)
+    {
+        if (!_commonCommandEditors.Remove(editor))
+        {
+            return;
+        }
+
+        CommonCommandsHost.Children.Remove(editor.Container);
+        UpdateCommonCommandButtons();
+    }
+
+    private void MoveCommonCommand(CommonCommandEditor editor, int delta)
+    {
+        var index = _commonCommandEditors.IndexOf(editor);
+        var target = index + delta;
+        if (index < 0 || target < 0 || target >= _commonCommandEditors.Count)
+        {
+            return;
+        }
+
+        _commonCommandEditors.RemoveAt(index);
+        _commonCommandEditors.Insert(target, editor);
+        CommonCommandsHost.Children.Remove(editor.Container);
+        CommonCommandsHost.Children.Insert(target, editor.Container);
+        UpdateCommonCommandButtons();
+    }
+
+    private void UpdateCommonCommandButtons()
+    {
+        for (var i = 0; i < _commonCommandEditors.Count; i++)
+        {
+            var editor = _commonCommandEditors[i];
+            editor.MoveUpButton.IsEnabled = i > 0;
+            editor.MoveUpButton.Opacity = i > 0 ? 1 : 0.35;
+            editor.MoveDownButton.IsEnabled = i < _commonCommandEditors.Count - 1;
+            editor.MoveDownButton.Opacity = i < _commonCommandEditors.Count - 1 ? 1 : 0.35;
+        }
+
+        CommonCommandsEmptyText.Visibility = _commonCommandEditors.Count == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void RefreshContextMenuStatus()
@@ -214,6 +394,30 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        var commonCommands = new List<CommonCommand>();
+        foreach (var editor in _commonCommandEditors)
+        {
+            var command = editor.CommandBox.Text;
+            if (string.IsNullOrWhiteSpace(command))
+            {
+                if (!string.IsNullOrWhiteSpace(editor.DescriptionBox.Text))
+                {
+                    ShowError("常用命令的命令内容不能为空");
+                    editor.CommandBox.Focus();
+                    return;
+                }
+
+                continue;
+            }
+
+            commonCommands.Add(new CommonCommand
+            {
+                Command = command,
+                Description = editor.DescriptionBox.Text.Trim(),
+                RunImmediately = editor.RunImmediatelyCheck.IsChecked == true,
+            });
+        }
+
         if (StartWithWindowsCheck.IsEnabled)
         {
             try
@@ -241,6 +445,7 @@ public partial class SettingsWindow : Window
         _settings.SaveTranscripts = SaveTranscriptCheck.IsChecked == true;
         _settings.CheckForUpdatesOnStartup = CheckForUpdatesCheck.IsChecked == true;
         _settings.DefaultProfile = _profileId;
+        _settings.CommonCommands = commonCommands;
         DialogResult = true;
     }
 

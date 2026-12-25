@@ -45,9 +45,10 @@ PowerShell and PowerShell 7 in the same window without interference.
 - **Search**: `Ctrl+F` highlights matches live and shows `current/total`; `Enter` jumps to the next match
 - **Command history**: `Ctrl+H` lists commands from the current session; double-click to insert one
 - **Directory bookmarks**: `Ctrl+Shift+B` saves frequently used folders; double-click to `cd` into one
-- **Right-click menu**: copy, paste, select all; insert `dir`, `cd ..`, `tree`, `ipconfig`, `ping`,
-  `netstat -ano` or `tasklist`, clear the screen, and open a new tab, split panes, search,
-  history, bookmarks, settings or restart the terminal
+- **Right-click menu**: copy, paste, select all; the Common Commands submenu is editable in Settings
+  or via “编辑常用命令…” (add, remove, reorder and modify commands), inserts commands at the prompt
+  by default or runs them immediately when enabled (such as `cls`), and opens a new tab, splits panes,
+  search, history, bookmarks, settings or restarts the terminal
 - **Transcripts**: `Ctrl+Shift+S` saves the current output; enable auto-save to write a transcript on tab close
 - **Themes**: dark and light themes with a one-click title-bar toggle, plus a high-contrast mode;
   font, size, window opacity and scrollback are configurable
@@ -70,8 +71,8 @@ PowerShell and PowerShell 7 in the same window without interference.
   <img src="docs/images/search.png" width="440" alt="Incremental terminal search" />
 </p>
 
-Left: the right-click menu and its Common Commands submenu. Commands are inserted at
-the prompt so you can edit them first; `cls` clears the screen immediately.
+Left: the right-click menu and its Common Commands submenu. Commands can be edited under
+“编辑常用命令…”, are inserted at the prompt by default, and `cls` clears the screen immediately.
 Right: `Ctrl+F` search with the active match highlighted in orange and `2/2` shown
 in the search box.
 
@@ -113,7 +114,8 @@ Explorer context-menu settings: shows the current registration state and lets yo
 
 With no selection, `Ctrl+C` sends an interrupt as usual; with a selection it copies
 first. Right-click opens the action menu for copy/paste, common commands, new tabs,
-splits, search and settings.
+splits, search and settings. Common commands can be edited from Settings or the
+“编辑常用命令…” entry at the bottom of the submenu.
 
 ## Build and run
 
@@ -172,8 +174,9 @@ dotnet run --project tests\SelfTest\SelfTest.csproj
 
 The self-test covers the terminal buffer, ANSI parsing, wide characters, scroll regions,
 the alternate screen, search, real ConPTY one-shot and interactive sessions, Windows
-startup registration, update checks (version ordering, error responses and cancellation),
-and Explorer context menu installation, repair, and removal: 88 checks.
+startup registration, common command settings compatibility, update checks (version
+ordering, error responses and cancellation), and Explorer context menu installation, repair,
+and removal: 95 checks.
 
 ## Configuration and logs
 

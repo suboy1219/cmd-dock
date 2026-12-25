@@ -37,6 +37,7 @@ internal static class Program
         TestSessionQueries();
         TestStartupOptions();
         TestStartupRegistration();
+        TestCommonCommands();
         TestUpdatesAsync().GetAwaiter().GetResult();
         TestExplorerContextMenu();
         TestConPtyOneShot();
@@ -88,6 +89,42 @@ internal static class Program
         {
             Registry.CurrentUser.DeleteSubKeyTree(registryPath, throwOnMissingSubKey: false);
         }
+    }
+
+    private static void TestCommonCommands()
+    {
+        Console.WriteLine("常用命令");
+        var oldSettings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{}")!;
+        oldSettings.EnsureDefaults();
+        Check("旧配置补齐默认常用命令", oldSettings.CommonCommands?.Count == 8,
+            oldSettings.CommonCommands?.Count.ToString());
+        Check("默认清屏命令直接执行", oldSettings.CommonCommands?.Any(c =>
+            c.Command == "cls" && c.Description == "清屏" && c.RunImmediately) == true);
+
+        var cleared = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("""{"CommonCommands":[]}""")!;
+        cleared.EnsureDefaults();
+        Check("清空常用命令后保留空列表", cleared.CommonCommands?.Count == 0,
+            cleared.CommonCommands?.Count.ToString());
+
+        var custom = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(
+            """{"CommonCommands":[{"Command":"echo hello","Description":"打招呼","RunImmediately":false},{"Command":"cls","Description":"清屏","RunImmediately":true}]}""")!;
+        custom.EnsureDefaults();
+        Check("读取自定义常用命令", custom.CommonCommands?.Count == 2
+            && custom.CommonCommands[0].Command == "echo hello"
+            && custom.CommonCommands[0].Description == "打招呼"
+            && !custom.CommonCommands[0].RunImmediately
+            && custom.CommonCommands[1].RunImmediately);
+        Check("菜单标题包含命令和说明", custom.CommonCommands?[0].MenuHeader == "echo hello   打招呼",
+            custom.CommonCommands?[0].MenuHeader);
+        var cloned = custom.CommonCommands![0].Clone();
+        cloned.Command = "changed";
+        Check("常用命令克隆彼此独立", custom.CommonCommands[0].Command == "echo hello" && cloned.Command == "changed");
+
+        var invalid = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(
+            """{"CommonCommands":[{"Command":"   ","Description":"无效"},{"Command":"dir"}]}""")!;
+        invalid.EnsureDefaults();
+        Check("忽略缺少命令的条目", invalid.CommonCommands?.Count == 1 && invalid.CommonCommands[0].Command == "dir",
+            invalid.CommonCommands?.Count.ToString());
     }
 
     private static async Task TestUpdatesAsync()

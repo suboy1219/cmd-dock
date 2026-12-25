@@ -41,6 +41,43 @@ public sealed class Bookmark
     public string ExpandedPath => Environment.ExpandEnvironmentVariables(Path);
 }
 
+public sealed class CommonCommand
+{
+    public string Command { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public bool RunImmediately { get; set; }
+
+    [JsonIgnore]
+    public string MenuHeader
+    {
+        get
+        {
+            var command = Command.Replace('\r', ' ').Replace('\n', ' ').TrimEnd();
+            var description = Description.Replace('\r', ' ').Replace('\n', ' ').Trim();
+            return description.Length == 0 ? command : $"{command}   {description}";
+        }
+    }
+
+    public CommonCommand Clone() => new()
+    {
+        Command = Command,
+        Description = Description,
+        RunImmediately = RunImmediately,
+    };
+
+    public static List<CommonCommand> CreateDefaults() => new()
+    {
+        new() { Command = "dir", Description = "列出当前目录" },
+        new() { Command = "cd ..", Description = "返回上级目录" },
+        new() { Command = "tree", Description = "显示目录树" },
+        new() { Command = "ipconfig", Description = "查看网络配置" },
+        new() { Command = "ping ", Description = "测试网络连通" },
+        new() { Command = "netstat -ano", Description = "查看端口占用" },
+        new() { Command = "tasklist", Description = "查看进程列表" },
+        new() { Command = "cls", Description = "清屏", RunImmediately = true },
+    };
+}
+
 public sealed class AppSettings
 {
     public string FontFamily { get; set; } = "Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI Emoji";
@@ -56,6 +93,7 @@ public sealed class AppSettings
     public string DefaultProfile { get; set; } = "cmd";
     public List<ShellProfile> Profiles { get; set; } = new();
     public List<Bookmark> Bookmarks { get; set; } = new();
+    public List<CommonCommand>? CommonCommands { get; set; }
 
     public double WindowLeft { get; set; } = double.NaN;
     public double WindowTop { get; set; } = double.NaN;
@@ -109,6 +147,15 @@ public sealed class AppSettings
             Bookmarks.Add(new Bookmark { Name = "用户目录", Path = home });
             Bookmarks.Add(new Bookmark { Name = "桌面", Path = Path.Combine(home, "Desktop") });
             Bookmarks.Add(new Bookmark { Name = "D 盘", Path = @"D:\" });
+        }
+
+        if (CommonCommands == null)
+        {
+            CommonCommands = CommonCommand.CreateDefaults();
+        }
+        else
+        {
+            CommonCommands.RemoveAll(c => c == null || string.IsNullOrWhiteSpace(c.Command));
         }
     }
 }
